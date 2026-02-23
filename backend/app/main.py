@@ -17,7 +17,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Vacation Expense Tracker", lifespan=lifespan)
 
-# CORS – allow the Vite dev server origin
+# CORS – allow the Vite dev server origin ttt
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
