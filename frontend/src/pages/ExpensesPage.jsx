@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
+import NavLinks from "../components/NavLinks";
 import {
   fetchTrips,
   fetchExpenses,
@@ -247,12 +248,7 @@ export default function ExpensesPage() {
         <h1 className="text-3xl font-bold text-gray-900">
           Manage Expense Lines
         </h1>
-        <Link
-          to="/"
-          className="rounded-lg bg-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-300 transition-colors"
-        >
-          &larr; Back to Dashboard
-        </Link>
+        <NavLinks />
       </div>
 
       {/* Error */}

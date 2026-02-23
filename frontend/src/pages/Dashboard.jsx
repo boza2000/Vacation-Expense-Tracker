@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchTrips } from "../services/api";
 import TripCard from "../components/TripCard";
-import { Link } from "react-router-dom";
+import NavLinks from "../components/NavLinks";
 
 export default function Dashboard() {
   const [trips, setTrips] = useState([]);
@@ -37,26 +37,7 @@ export default function Dashboard() {
         <h1 className="text-3xl font-bold text-gray-900">
           🌴 Vacation Expense Tracker
         </h1>
-        <div className="flex gap-3">
-          <Link
-            to="/trips"
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 transition-colors"
-          >
-            Manage Trips
-          </Link>
-          <Link
-            to="/expenses"
-            className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 transition-colors"
-          >
-            Manage Expenses
-          </Link>
-          <Link
-            to="/reports"
-            className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-medium text-white hover:bg-amber-700 transition-colors"
-          >
-            Reports
-          </Link>
-        </div>
+        <NavLinks />
       </div>
 
       {trips.length === 0 ? (

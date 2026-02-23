@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import NavLinks from "../components/NavLinks";
 import {
   PieChart,
   Pie,
@@ -118,12 +118,7 @@ export default function ReportsPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-3xl font-bold text-gray-900">Reports</h1>
-        <Link
-          to="/"
-          className="rounded-lg bg-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-300 transition-colors"
-        >
-          &larr; Back to Dashboard
-        </Link>
+        <NavLinks />
       </div>
 
       {/* Trip filter */}
