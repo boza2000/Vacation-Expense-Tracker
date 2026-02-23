@@ -1,4 +1,6 @@
 Project Brief: Family Vacation Expense Tracker
+
+
 The objective was to develop a collaborative web application designed to help families track their total expenditures during the planning and execution phases of a vacation. The app provides a consolidated view of costs for every trip taken. It also uses API call to convert currency if needed.
 App has Multi-User Access: A shared web interface accessible by multiple family members simultaneously. 
 
