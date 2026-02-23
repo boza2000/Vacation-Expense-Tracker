@@ -18,5 +18,6 @@ class Expense(Base):
     original_currency = Column(String, nullable=False, default="EUR")
     euro_equivalent = Column(Float, nullable=False)
     exchange_rate = Column(Float, nullable=False, default=1.0)
+    created_by = Column(String, default="")
 
     trip = relationship("Trip", back_populates="expenses")

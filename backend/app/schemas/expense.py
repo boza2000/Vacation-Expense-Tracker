@@ -36,5 +36,6 @@ class ExpenseRead(BaseModel):
     original_currency: str
     euro_equivalent: float
     exchange_rate: float
+    created_by: str = ""
 
     model_config = {"from_attributes": True}

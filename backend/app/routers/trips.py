@@ -6,13 +6,18 @@ from app.dependencies import get_db
 from app.models.trip import Trip
 from app.models.expense import Expense
 from app.models.account import Account
+from app.models.user import User
 from app.schemas.trip import TripCreate, TripRead, TripUpdate
+from app.services.auth import get_current_user
 
 router = APIRouter(prefix="/trips", tags=["trips"])
 
 
 @router.get("/", response_model=list[TripRead])
-def list_trips(db: Session = Depends(get_db)):
+def list_trips(
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(get_current_user),
+):
     trips = db.query(Trip).all()
     result = []
     for trip in trips:
@@ -51,7 +56,11 @@ def list_trips(db: Session = Depends(get_db)):
 
 
 @router.post("/", response_model=TripRead, status_code=201)
-def create_trip(payload: TripCreate, db: Session = Depends(get_db)):
+def create_trip(
+    payload: TripCreate,
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(get_current_user),
+):
     trip = Trip(
         name=payload.name,
         description=payload.description,
@@ -74,7 +83,12 @@ def create_trip(payload: TripCreate, db: Session = Depends(get_db)):
 
 
 @router.put("/{trip_id}", response_model=TripRead)
-def update_trip(trip_id: int, payload: TripUpdate, db: Session = Depends(get_db)):
+def update_trip(
+    trip_id: int,
+    payload: TripUpdate,
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(get_current_user),
+):
     trip = db.query(Trip).filter(Trip.id == trip_id).first()
     if not trip:
         raise HTTPException(status_code=404, detail="Trip not found")
@@ -119,7 +133,11 @@ def update_trip(trip_id: int, payload: TripUpdate, db: Session = Depends(get_db)
 
 
 @router.delete("/{trip_id}", status_code=204)
-def delete_trip(trip_id: int, db: Session = Depends(get_db)):
+def delete_trip(
+    trip_id: int,
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(get_current_user),
+):
     trip = db.query(Trip).filter(Trip.id == trip_id).first()
     if not trip:
         raise HTTPException(status_code=404, detail="Trip not found")

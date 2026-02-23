@@ -3,14 +3,20 @@ from sqlalchemy.orm import Session
 
 from app.dependencies import get_db
 from app.models.expense import Expense
+from app.models.user import User
 from app.schemas.expense import ExpenseCreate, ExpenseRead, ExpenseUpdate
 from app.services.currency import get_exchange_rate
+from app.services.auth import get_current_user
 
 router = APIRouter(prefix="/expenses", tags=["expenses"])
 
 
 @router.get("/", response_model=list[ExpenseRead])
-def list_expenses(trip_id: int | None = None, db: Session = Depends(get_db)):
+def list_expenses(
+    trip_id: int | None = None,
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(get_current_user),
+):
     query = db.query(Expense)
     if trip_id is not None:
         query = query.filter(Expense.trip_id == trip_id)
@@ -18,7 +24,11 @@ def list_expenses(trip_id: int | None = None, db: Session = Depends(get_db)):
 
 
 @router.post("/", response_model=ExpenseRead, status_code=201)
-async def create_expense(payload: ExpenseCreate, db: Session = Depends(get_db)):
+async def create_expense(
+    payload: ExpenseCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     rate = payload.exchange_rate
     euro_equiv = payload.euro_equivalent
 
@@ -35,6 +45,7 @@ async def create_expense(payload: ExpenseCreate, db: Session = Depends(get_db)):
         original_currency=payload.original_currency.upper(),
         euro_equivalent=euro_equiv,
         exchange_rate=rate,
+        created_by=current_user.username,
     )
     db.add(expense)
     db.commit()
@@ -43,7 +54,12 @@ async def create_expense(payload: ExpenseCreate, db: Session = Depends(get_db)):
 
 
 @router.put("/{expense_id}", response_model=ExpenseRead)
-async def update_expense(expense_id: int, payload: ExpenseUpdate, db: Session = Depends(get_db)):
+async def update_expense(
+    expense_id: int,
+    payload: ExpenseUpdate,
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(get_current_user),
+):
     expense = db.query(Expense).filter(Expense.id == expense_id).first()
     if not expense:
         raise HTTPException(status_code=404, detail="Expense not found")
@@ -79,7 +95,11 @@ async def update_expense(expense_id: int, payload: ExpenseUpdate, db: Session = 
 
 
 @router.delete("/{expense_id}", status_code=204)
-def delete_expense(expense_id: int, db: Session = Depends(get_db)):
+def delete_expense(
+    expense_id: int,
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(get_current_user),
+):
     expense = db.query(Expense).filter(Expense.id == expense_id).first()
     if not expense:
         raise HTTPException(status_code=404, detail="Expense not found")

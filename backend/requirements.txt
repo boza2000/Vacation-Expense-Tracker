@@ -2,3 +2,6 @@ fastapi
 uvicorn[standard]
 sqlalchemy
 httpx
+python-jose[cryptography]
+passlib[bcrypt]
+python-multipart

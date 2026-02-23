@@ -329,6 +329,106 @@ export default function ReportsPage() {
           </div>
         )}
       </section>
+
+      {/* ════════════ REPORT 3 — All Expense Lines ════════════ */}
+      <section className="mt-12">
+        <h2 className="text-xl font-semibold text-gray-800 mb-4">
+          All Expense Lines
+        </h2>
+
+        {(() => {
+          // Merge Type 1 expenses and Type 2 account diffs into one list
+          const allLines = [
+            ...filteredExpenses.map((exp) => ({
+              type: "Expense",
+              trip: tripName(exp.trip_id),
+              date: exp.date,
+              description: exp.description || "—",
+              originalAmount: `${exp.original_amount.toFixed(2)} ${exp.original_currency}`,
+              eurAmount: exp.euro_equivalent,
+              createdBy: exp.created_by || "—",
+            })),
+            ...filteredAccounts.map((acc) => ({
+              type: "Card / Cash",
+              trip: tripName(acc.trip_id),
+              date: "—",
+              description: acc.account_name + (acc.description ? ` — ${acc.description}` : ""),
+              originalAmount: `${Math.abs(acc.start_amount_original - acc.end_amount_original).toFixed(2)} ${acc.original_currency}`,
+              eurAmount: Math.abs(acc.start_amount_euro - acc.end_amount_euro),
+              createdBy: acc.created_by || "—",
+            })),
+          ].sort((a, b) => {
+            if (a.date === "—" && b.date === "—") return 0;
+            if (a.date === "—") return 1;
+            if (b.date === "—") return -1;
+            return a.date.localeCompare(b.date);
+          });
+
+          const grandTotal = allLines.reduce((s, l) => s + l.eurAmount, 0);
+
+          if (allLines.length === 0) {
+            return (
+              <div className="rounded-2xl border-2 border-dashed border-gray-300 p-12 text-center">
+                <p className="text-gray-400 text-lg">
+                  No expense lines for the selected filter.
+                </p>
+              </div>
+            );
+          }
+
+          return (
+            <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-sm">
+              <table className="w-full text-left">
+                <thead className="border-b border-gray-200 bg-gray-50">
+                  <tr>
+                    <th className="px-4 py-3 text-sm font-semibold text-gray-700">Type</th>
+                    <th className="px-4 py-3 text-sm font-semibold text-gray-700">Trip</th>
+                    <th className="px-4 py-3 text-sm font-semibold text-gray-700">Date</th>
+                    <th className="px-4 py-3 text-sm font-semibold text-gray-700">Description</th>
+                    <th className="px-4 py-3 text-sm font-semibold text-gray-700 text-right">Original Amount</th>
+                    <th className="px-4 py-3 text-sm font-semibold text-gray-700 text-right">EUR Amount</th>
+                    <th className="px-4 py-3 text-sm font-semibold text-gray-700">Created By</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {allLines.map((line, i) => (
+                    <tr key={i} className="hover:bg-gray-50">
+                      <td className="px-4 py-3 text-gray-600">
+                        <span
+                          className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${
+                            line.type === "Expense"
+                              ? "bg-indigo-100 text-indigo-700"
+                              : "bg-emerald-100 text-emerald-700"
+                          }`}
+                        >
+                          {line.type}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-gray-900">{line.trip}</td>
+                      <td className="px-4 py-3 text-gray-600">{line.date}</td>
+                      <td className="px-4 py-3 text-gray-600">{line.description}</td>
+                      <td className="px-4 py-3 text-right text-gray-900">{line.originalAmount}</td>
+                      <td className="px-4 py-3 text-right font-semibold text-indigo-600">
+                        &euro;{line.eurAmount.toFixed(2)}
+                      </td>
+                      <td className="px-4 py-3 text-gray-600">{line.createdBy}</td>
+                    </tr>
+                  ))}
+                  {/* Grand total */}
+                  <tr className="bg-gray-50 font-semibold">
+                    <td className="px-4 py-3 text-gray-900" colSpan={6}>
+                      Grand Total
+                    </td>
+                    <td className="px-4 py-3 text-right text-indigo-700">
+                      &euro;{grandTotal.toFixed(2)}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          );
+        })()}
+      </section>
     </div>
   );
 }

@@ -36,8 +36,9 @@ const EMPTY_EXPENSE = {
 const EMPTY_ACCOUNT = {
   trip_id: "",
   account_name: "",
-  start_amount_euro: "",
-  end_amount_euro: "",
+  original_currency: "EUR",
+  start_amount_original: "",
+  end_amount_original: "",
   description: "",
 };
 
@@ -58,6 +59,8 @@ export default function ExpensesPage() {
   // ── Currency state ──
   const [currencies, setCurrencies] = useState({});
   const [eurPreview, setEurPreview] = useState("");
+  const [accStartEurPreview, setAccStartEurPreview] = useState("");
+  const [accEndEurPreview, setAccEndEurPreview] = useState("");
 
   // ── Type 2 state ──
   const [accounts, setAccounts] = useState([]);
@@ -117,6 +120,52 @@ export default function ExpensesPage() {
     }, 400);
     return () => clearTimeout(timer);
   }, [expForm.original_amount, expForm.original_currency]);
+
+  // ── Live EUR preview for account start/end amounts ──
+  useEffect(() => {
+    const startAmt = parseFloat(accForm.start_amount_original);
+    const endAmt = parseFloat(accForm.end_amount_original);
+    const cur = accForm.original_currency;
+
+    if (!cur) {
+      setAccStartEurPreview("");
+      setAccEndEurPreview("");
+      return;
+    }
+
+    if (cur === "EUR") {
+      setAccStartEurPreview(startAmt > 0 ? startAmt.toFixed(2) : "");
+      setAccEndEurPreview(endAmt > 0 ? endAmt.toFixed(2) : "");
+      return;
+    }
+
+    const hasStart = startAmt > 0;
+    const hasEnd = endAmt > 0;
+    if (!hasStart && !hasEnd) {
+      setAccStartEurPreview("");
+      setAccEndEurPreview("");
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      const promises = [];
+      if (hasStart) promises.push(convertCurrency(startAmt, cur));
+      else promises.push(Promise.resolve(null));
+      if (hasEnd) promises.push(convertCurrency(endAmt, cur));
+      else promises.push(Promise.resolve(null));
+
+      Promise.all(promises)
+        .then(([startRes, endRes]) => {
+          setAccStartEurPreview(startRes ? startRes.eur_amount.toFixed(2) : "");
+          setAccEndEurPreview(endRes ? endRes.eur_amount.toFixed(2) : "");
+        })
+        .catch(() => {
+          setAccStartEurPreview("—");
+          setAccEndEurPreview("—");
+        });
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [accForm.start_amount_original, accForm.end_amount_original, accForm.original_currency]);
 
   // ═══════════════════════════════════════════════════════════
   //  TYPE 1 — EXPENSES
@@ -191,8 +240,8 @@ export default function ExpensesPage() {
       const payload = {
         ...accForm,
         trip_id: Number(accForm.trip_id),
-        start_amount_euro: Number(accForm.start_amount_euro),
-        end_amount_euro: Number(accForm.end_amount_euro),
+        start_amount_original: Number(accForm.start_amount_original),
+        end_amount_original: Number(accForm.end_amount_original),
       };
       if (accEditId) {
         await updateAccount(accEditId, payload);
@@ -214,8 +263,9 @@ export default function ExpensesPage() {
     setAccForm({
       trip_id: String(acc.trip_id),
       account_name: acc.account_name,
-      start_amount_euro: String(acc.start_amount_euro),
-      end_amount_euro: String(acc.end_amount_euro),
+      original_currency: acc.original_currency,
+      start_amount_original: String(acc.start_amount_original),
+      end_amount_original: String(acc.end_amount_original),
       description: acc.description,
     });
   };
@@ -585,37 +635,90 @@ export default function ExpensesPage() {
                 />
               </div>
 
-              {/* Start amount */}
+              {/* Currency dropdown */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Start Amount (EUR) <span className="text-red-500">*</span>
+                  Currency
+                </label>
+                <select
+                  name="original_currency"
+                  value={accForm.original_currency}
+                  onChange={handleAccChange}
+                  className={inputCls}
+                >
+                  {Object.entries(currencies)
+                    .sort(([a], [b]) => {
+                      if (a === "EUR") return -1;
+                      if (b === "EUR") return 1;
+                      return a.localeCompare(b);
+                    })
+                    .map(([code, name]) => (
+                      <option key={code} value={code}>
+                        {code} — {name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+
+              {/* Start amount (original) */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Start Amount ({accForm.original_currency || "EUR"}) <span className="text-red-500">*</span>
                 </label>
                 <input
-                  name="start_amount_euro"
+                  name="start_amount_original"
                   type="number"
                   step="0.01"
                   required
-                  value={accForm.start_amount_euro}
+                  value={accForm.start_amount_original}
                   onChange={handleAccChange}
                   placeholder="0.00"
                   className={inputCls}
                 />
               </div>
 
-              {/* End amount */}
+              {/* Start amount EUR preview */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  End Amount (EUR) <span className="text-red-500">*</span>
+                  Start Amount (EUR)
                 </label>
                 <input
-                  name="end_amount_euro"
+                  type="text"
+                  readOnly
+                  value={accStartEurPreview ? `€${accStartEurPreview}` : ""}
+                  placeholder="Auto-calculated"
+                  className={`${inputCls} bg-gray-100 cursor-default`}
+                />
+              </div>
+
+              {/* End amount (original) */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  End Amount ({accForm.original_currency || "EUR"}) <span className="text-red-500">*</span>
+                </label>
+                <input
+                  name="end_amount_original"
                   type="number"
                   step="0.01"
                   required
-                  value={accForm.end_amount_euro}
+                  value={accForm.end_amount_original}
                   onChange={handleAccChange}
                   placeholder="0.00"
                   className={inputCls}
+                />
+              </div>
+
+              {/* End amount EUR preview */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  End Amount (EUR)
+                </label>
+                <input
+                  type="text"
+                  readOnly
+                  value={accEndEurPreview ? `€${accEndEurPreview}` : ""}
+                  placeholder="Auto-calculated"
+                  className={`${inputCls} bg-gray-100 cursor-default`}
                 />
               </div>
 
@@ -677,9 +780,12 @@ export default function ExpensesPage() {
                     <th className="px-4 py-3 text-sm font-semibold text-gray-700">Trip</th>
                     <th className="px-4 py-3 text-sm font-semibold text-gray-700">Account Name</th>
                     <th className="px-4 py-3 text-sm font-semibold text-gray-700">Description</th>
+                    <th className="px-4 py-3 text-sm font-semibold text-gray-700 text-right">Currency</th>
+                    <th className="px-4 py-3 text-sm font-semibold text-gray-700 text-right">Start (Orig.)</th>
                     <th className="px-4 py-3 text-sm font-semibold text-gray-700 text-right">Start (EUR)</th>
+                    <th className="px-4 py-3 text-sm font-semibold text-gray-700 text-right">End (Orig.)</th>
                     <th className="px-4 py-3 text-sm font-semibold text-gray-700 text-right">End (EUR)</th>
-                    <th className="px-4 py-3 text-sm font-semibold text-gray-700 text-right">Difference</th>
+                    <th className="px-4 py-3 text-sm font-semibold text-gray-700 text-right">Difference (EUR)</th>
                     <th className="px-4 py-3 text-sm font-semibold text-gray-700 text-right">Actions</th>
                   </tr>
                 </thead>
@@ -696,10 +802,17 @@ export default function ExpensesPage() {
                         <td className="px-4 py-3 text-gray-900">{tripName(acc.trip_id)}</td>
                         <td className="px-4 py-3 text-gray-900">{acc.account_name}</td>
                         <td className="px-4 py-3 text-gray-600">{acc.description || "—"}</td>
+                        <td className="px-4 py-3 text-right text-gray-600">{acc.original_currency}</td>
                         <td className="px-4 py-3 text-right text-gray-900">
+                          {acc.start_amount_original.toFixed(2)} {acc.original_currency}
+                        </td>
+                        <td className="px-4 py-3 text-right font-semibold text-indigo-600">
                           &euro;{acc.start_amount_euro.toFixed(2)}
                         </td>
                         <td className="px-4 py-3 text-right text-gray-900">
+                          {acc.end_amount_original.toFixed(2)} {acc.original_currency}
+                        </td>
+                        <td className="px-4 py-3 text-right font-semibold text-indigo-600">
                           &euro;{acc.end_amount_euro.toFixed(2)}
                         </td>
                         <td
